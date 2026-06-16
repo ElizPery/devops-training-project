@@ -13,18 +13,6 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 from pathlib import Path
 import os
 
-DATABASES = {
-
-	'default': {
-		'ENGINE': 'django.db.backends.postgresql',
-		'HOST': os.environ.get('POSTGRES_HOST', 'localhost'),
-		'PORT': os.environ.get('POSTGRES_PORT', '5432'),
-		'NAME': os.environ.get('POSTGRES_DB', 'postgres'),
-		'USER': os.environ.get('POSTGRES_USER', 'postgres'),
-		'PASSWORD': os.environ.get('POSTGRES_PASSWORD', ''),
-	}
-}
-
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -39,7 +27,7 @@ SECRET_KEY = "django-insecure-6dw-)sjcmw^qzlglf(d*yg6n=9ehcj-3^y38(duof*7$-34#pi
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['localhost', '127.0.0.1', 'django', '*']
 
 
 # Application definition
@@ -82,17 +70,17 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "goit.wsgi.application"
 
-
-# Database
-# https://docs.djangoproject.com/en/6.0/ref/settings/#databases
-
 DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
-    }
-}
 
+	'default': {
+		'ENGINE': 'django.db.backends.postgresql',
+		'HOST': os.environ.get('POSTGRES_HOST', 'localhost'),
+		'PORT': os.environ.get('POSTGRES_PORT', '5432'),
+		'NAME': os.environ.get('POSTGRES_DB', 'postgres'),
+		'USER': os.environ.get('POSTGRES_USER', 'postgres'),
+		'PASSWORD': os.environ.get('POSTGRES_PASSWORD', ''),
+	}
+}
 
 # Password validation
 # https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators
