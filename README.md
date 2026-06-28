@@ -80,6 +80,7 @@ This module sets up centralized, secure state management for infrastructure.
 
 - **S3 Bucket**: Securely stores the terraform.tfstate file. It features server-side encryption (AES256) and has versioning enabled to recover older states if needed.
 - **DynamoDB Table**: Utilizes a primary key named LockID to handle state locking. This stops multiple developers from modifying the infrastructure concurrently, preventing state file corruption.
+- **Encryption & Privacy**: Enforces server-side encryption (AES256) by default and completely restricts public access using an explicit aws_s3_bucket_public_access_block to ensure infrastructure state files never leak to the public internet.
 
 2. vpc
 
@@ -95,3 +96,5 @@ This module manages container image storage.
 
 - **Elastic Container Registry**: Generates an AWS-hosted Docker repository.
 - **Vulnerability Scanning**: Employs scan_on_push = true to automatically review software configurations inside your Docker containers as soon as they reach the registry.
+- **Account-Locked Access Policy**: Dynamically fetches the active AWS Account ID using data "aws_caller_identity" and restricts container image Push and Pull capabilities strictly to the root account (arn:aws:iam::${account_id}:root). This protects repository from accidental global/public access.
+- **Lifecycle Policy**: Enforces cost optimization rules by expiring older image tags automatically while retaining exactly the top 10 copies.

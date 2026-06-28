@@ -25,3 +25,23 @@ resource "aws_s3_bucket_ownership_controls" "terraform_state_ownership" {
   }
 }
 
+# Add encryption (SSE) by default
+resource "aws_s3_bucket_server_side_encryption_configuration" "state_encryption" {
+  bucket = aws_s3_bucket.terraform_state.id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+# Block any public access to the bucket
+resource "aws_s3_bucket_public_access_block" "state_public_block" {
+  bucket = aws_s3_bucket.terraform_state.id
+
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
