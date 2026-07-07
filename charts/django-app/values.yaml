@@ -1,5 +1,5 @@
 image:
-  repository: 851725342702.dkr.ecr.us-west-2.amazonaws.com/lesson-5-ecr
+  repository: <Account ID>.dkr.ecr.us-west-2.amazonaws.com/lesson-5-ecr
   tag: latest
   pullPolicy: IfNotPresent
 
@@ -12,11 +12,11 @@ ingress:
   enabled: false
 
 config:
-	POSTGRES_HOST: db 
-	POSTGRES_PORT: 5432
-	POSTGRES_USER: django_user
-	POSTGRES_DB: django_db
-	POSTGRES_PASSWORD: pass9764gd
+  POSTGRES_HOST: db 
+  POSTGRES_PORT: 5432
+  POSTGRES_USER: django_user
+  POSTGRES_DB: django_db
+  POSTGRES_PASSWORD: pass9764gd
 
 replicaCount: 2
 

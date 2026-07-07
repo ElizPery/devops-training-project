@@ -94,14 +94,14 @@ aws eks update-kubeconfig --region us-west-2 --name eks-cluster-demo
 Before deploying via Helm, authenticate your local Docker daemon with AWS ECR, tag the Django application image from branch lesson-4 and push it to the registry:
 
 ```bash
-# Authenticate Docker to your AWS ECR Registry (Replace 851721232702 with your Account ID)
-aws ecr get-login-password --region us-west-2 | docker login --username AWS --password-stdin 851721232702.dkr.ecr.us-west-2.amazonaws.com
+# Authenticate Docker to your AWS ECR Registry (Replace <Account ID> with your Account ID)
+aws ecr get-login-password --region us-west-2 | docker login --username AWS --password-stdin <Account ID>.dkr.ecr.us-west-2.amazonaws.com
 
 # Tag your existing local Django image to match the remote repository target
-docker tag django-app:latest [851721232702.dkr.ecr.us-west-2.amazonaws.com/django-app:latest](https://851721232702.dkr.ecr.us-west-2.amazonaws.com/django-app:latest)
+docker tag docker-django:latest <Account ID>.dkr.ecr.us-west-2.amazonaws.com/lesson-5-ecr:latest
 
 # Push the container image layers up to AWS ECR
-docker push [851721232702.dkr.ecr.us-west-2.amazonaws.com/django-app:latest](https://851721232702.dkr.ecr.us-west-2.amazonaws.com/django-app:latest)
+docker push <Account ID>.dkr.ecr.us-west-2.amazonaws.com/lesson-5-ecr:latest
 ```
 
 2. Deploy the Application using Helm:
