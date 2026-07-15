@@ -1,4 +1,7 @@
  controller:
+  image:
+    tag: "2.504.1"
+
   admin:
     username: admin
     password: admin123

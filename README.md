@@ -142,7 +142,7 @@ Access your automatically configured Jenkins dashboard to track pipeline executi
 kubectl exec --namespace jenkins -it svc/jenkins -c jenkins -- /bin/cat /run/secrets/additional/chart-admin-password
 
 # Port-forward the internal controller service to your local machine
-kubectl port-forward svc/jenkins 8080:8080 -n jenkins
+kubectl port-forward svc/jenkins 8080:80 -n jenkins
 ```
 
 Navigate to http://localhost:8080. Your Jenkins instance comes pre-configured via JCasC with the required GitHub API keys and your operational infrastructure pipeline seed job!

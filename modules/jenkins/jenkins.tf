@@ -83,7 +83,7 @@ resource "kubernetes_service_account_v1" "jenkins_sa" {
 resource "helm_release" "jenkins" {
   name             = "jenkins"
   namespace        = "jenkins"
-  repository       = "<https://charts.jenkins.io>"
+  repository       = "https://charts.jenkins.io"
   chart            = "jenkins"
   version          = "5.8.27"
   create_namespace = true

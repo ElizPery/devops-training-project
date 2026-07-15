@@ -73,9 +73,9 @@ module "eks" {
   cluster_name    = "eks-cluster-demo"            
   subnet_ids      = module.vpc.public_subnets     
   instance_type   = "t3.small"                    
-  desired_size    = 1                             
-  max_size        = 2                             
-  min_size        = 1                             
+  desired_size    = 3                             
+  max_size        = 4                             
+  min_size        = 2                             
 }
 
 module "jenkins" {
