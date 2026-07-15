@@ -1,9 +1,41 @@
 terraform {
   required_version = ">= 1.2"
   required_providers {
-     aws = {
-       source  = "hashicorp/aws"
-       version = "~> 5.92"
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.92"
+    }
+    helm = {
+      source  = "hashicorp/helm"
+      version = "~> 2.12" 
+    }
+    kubernetes = {
+      source  = "hashicorp/kubernetes"
+      version = "~> 2.26"
+    }
+  }
+}
+
+provider "kubernetes" {
+  host                   = module.eks.endpoint
+  cluster_ca_certificate = base64decode(module.eks.certificate_authority_data)
+  
+  exec {
+    api_version = "client.authentication.k8s.io/v1beta1"
+    command     = "aws"
+    args        = ["eks", "get-token", "--cluster-name", "eks-cluster-demo"]
+  }
+}
+
+provider "helm" {
+  kubernetes {
+    host                   = module.eks.endpoint
+    cluster_ca_certificate = base64decode(module.eks.certificate_authority_data)
+    
+    exec {
+      api_version = "client.authentication.k8s.io/v1beta1"
+      command     = "aws"
+      args        = ["eks", "get-token", "--cluster-name", "eks-cluster-demo"]
     }
   }
 }
@@ -44,4 +76,29 @@ module "eks" {
   desired_size    = 1                             
   max_size        = 2                             
   min_size        = 1                             
+}
+
+module "jenkins" {
+  source       = "./modules/jenkins"
+  cluster_name = module.eks.eks_cluster_name
+
+  oidc_provider_arn = module.eks.oidc_provider_arn
+  oidc_provider_url = module.eks.oidc_provider_url
+
+  providers = {
+    helm = helm
+    kubernetes = kubernetes
+  }
+}
+
+module "argo_cd" {
+  source       = "./modules/argo_cd"
+  namespace    = "argocd"
+  chart_version = "5.46.4"
+
+  providers = {
+    helm       = helm
+    kubernetes = kubernetes
+    aws        = aws
+  }
 }

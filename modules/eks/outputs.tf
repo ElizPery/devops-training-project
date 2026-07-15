@@ -13,3 +13,18 @@ output "eks_node_role_arn" {
   value       = aws_iam_role.nodes.arn
 }
 
+output "oidc_provider_arn" {
+  value = aws_iam_openid_connect_provider.oidc.arn
+}
+
+output "oidc_provider_url" {
+  value = aws_eks_cluster.eks.identity[0].oidc[0].issuer
+}
+
+output "endpoint" {
+  value = aws_eks_cluster.eks.endpoint
+}
+
+output "certificate_authority_data" {
+  value = aws_eks_cluster.eks.certificate_authority[0].data
+}

@@ -1,15 +1,17 @@
-# Lesson 7: Kubernetes Deployment with Helm on AWS (EKS & ECR)
+# Lesson 8-9: End-to-End GitOps CI/CD Pipeline with Jenkins, Argo CD and Terraform on AWS
 
-This project demonstrates how to provision a production-ready Kubernetes infrastructure on AWS using Terraform and deploy a containerized Django web application utilizing Helm. It includes a custom VPC network architecture, an Elastic Container Registry (ECR) for hosting Docker images, an Elastic Kubernetes Service (EKS) cluster, and a full Helm chart configuration featuring Horizontal Pod Autoscaling (HPA) and centralized configuration management via ConfigMaps.
+This project demonstrates how to provision a production-ready Kubernetes infrastructure on AWS using Terraform and deploy a containerized Django web application utilizing an automated GitOps CI/CD workflow. It seamlessly bridges Jenkins (acting as the CI build engine via dynamic Kubernetes agents and Kaniko) and Argo CD (acting as the CD GitOps controller implementing automated self-healing deployments).
+
+The infrastructure features a custom VPC network architecture, an Elastic Container Registry (ECR), an Elastic Kubernetes Service (EKS) cluster with OpenID Connect (OIDC), AWS EBS CSI Driver integration for stateful applications, and a declarative App-of-Apps deployment strategy.
 
 ---
 
 ## Project Structure
 
-The project is organized using a modular approach to ensure reusability and maintainability:
+The project is organized using a modular approach to ensure reusability, maintainability and complete automation:
 
 ```text
-lesson-7/
+lesson-8-9/
 │
 ├── main.tf                  # Root configuration to invoke and connect modules
 ├── backend.tf               # Remote state backend configuration (S3 + DynamoDB)
@@ -22,7 +24,7 @@ lesson-7/
 │   │   ├── variables.tf
 │   │   └── outputs.tf
 │   │
-│   ├── vpc/                 # Networking infrastructure (VPC, Subnets, IGW, NAT)
+│   ├── vpc/                 # Networking infrastructure (VPC, Subnets, IGW, Routes)
 │   │   ├── vpc.tf
 │   │   ├── routes.tf
 │   │   ├── variables.tf
@@ -33,22 +35,45 @@ lesson-7/
 │   │   ├── variables.tf
 │   │   └── outputs.tf
 │   │
-│   └── eks/                 # Amazon EKS Cluster and Worker Node Groups
-│       ├── eks.tf           # Cluster Control Plane & Access Entries
-│       ├── node.tf          # Managed Node Groups (t3.small worker nodes)
-│       ├── variables.tf
-│       └── outputs.tf
+│   ├── eks/                 # Amazon EKS Cluster and Worker Node Groups
+│   │   ├── eks.tf           # Cluster Control Plane & Access Entries
+│   │   ├── aws_ebs_csi_driver.tf # EBS CSI Driver integration with AWS OIDC/IRSA
+│   │   ├── variables.tf
+│   │   └── outputs.tf
+│   │
+│   ├── jenkins/             # GitOps CI Engine Module (Helm-managed)
+│   │   ├── jenkins.tf       # Helm release, ServiceAccounts, and K8s RBAC[cite: 5]
+│   │   ├── variables.tf     # Cluster input mappings[cite: 4]
+│   │   ├── providers.tf     # K8s & Helm cluster access definitions[cite: 3]
+│   │   ├── values.yaml      # Configuration-as-Code (JCasC) & Seed Job configs
+│   │   └── outputs.tf       # Dynamic service connectivity tracking[cite: 1]
+│   │ 
+│   └── argo_cd/             # GitOps CD Engine Module (Helm-managed)
+│       ├── jenkins.tf       # Core Argo CD Helm release and App-of-Apps bootstrapper[cite: 10]
+│       ├── variables.tf     # Chart tags and namespace overrides[cite: 9]
+│       ├── providers.tf     # Cluster provider endpoints[cite: 8]
+│       ├── values.yaml      # UI exposure and service access properties[cite: 7]
+│       ├── outputs.tf       # Dynamic credential commands and endpoint mappings[cite: 6]
+│		│
+│       └── charts/          # Internal App-of-Apps bootstrapping chart
+│ 	 	    ├── Chart.yaml
+│	  	    ├── values.yaml  # Default targets and target branch declarations
+│			└── templates/
+│		        ├── application.yaml # Declarative Argo Application CRD
+│		        └── repository.yaml  # Autowired Git credentials secret[cite: 12]
 │
-├── charts/                  # Kubernetes Helm Charts directory
-│   └── django-app/          # Custom Helm Chart for the Django Web Application
+├── charts/                  # Infrastructure configurations tracked by Argo CD
+│   └── django-app/          # Helm Chart for the Django Web Application
 │       ├── templates/       # Kubernetes manifest templates
 │       │   ├── deployment.yaml
 │       │   ├── service.yaml
 │       │   ├── configmap.yaml
 │       │   └── hpa.yaml
-│       ├── Chart.yaml       # Chart definition metadata
-│       └── values.yaml      # Application configuration and environment variables
+│       ├── Chart.yaml
+│       └── values.yaml      # Tracked application properties (modified by Jenkins CI)
 │
+├── Jenkinsfile              # Declarative multi-stage pipeline using Kaniko & Git agents
+└── docker/django/Dockerfile               # Production multi-stage Docker build config for Django
 └── README.md                # Project documentation
 ```
 
@@ -73,11 +98,9 @@ terraform apply
 # Re-initialize and migrate your state file up into the cloud backend
 terraform init -migrate-state
 
-# Verify changes and keep managing your pipeline safely via S3
-terraform plan
-
-# Apply future modifications directly using remote execution locks
-terraform apply
+# Build out the complete VPC, EKS, ECR, Jenkins, and Argo CD topology
+terraform apply -auto-approve
+ 
 ```
 3. Configure Local Kubernetes Context (kubectl):
 
@@ -89,59 +112,81 @@ aws eks update-kubeconfig --region us-west-2 --name eks-cluster-demo
 
 ## Application Deployment Pipeline
 
-1. Build and Push Django Docker Image to ECR:
+The end-to-end delivery pipeline operates 100% hands-free using GitOps best practices:
 
-Before deploying via Helm, authenticate your local Docker daemon with AWS ECR, tag the Django application image from branch lesson-4 and push it to the registry:
+1. The Continuous Integration (CI) Stage — Jenkins:
 
-```bash
-# Authenticate Docker to your AWS ECR Registry (Replace <Account ID> with your Account ID)
-aws ecr get-login-password --region us-west-2 | docker login --username AWS --password-stdin <Account ID>.dkr.ecr.us-west-2.amazonaws.com
+When a developer pushes code modifications into the Application Repository:
 
-# Tag your existing local Django image to match the remote repository target
-docker tag docker-django:latest <Account ID>.dkr.ecr.us-west-2.amazonaws.com/lesson-5-ecr:latest
+1.1 Jenkins registers the change webhook and schedules the orchestrator.
+1.2 A dynamic agent Pod spins up in EKS containing an isolated Kaniko container.
+1.3 Kaniko securely builds the production Dockerfile inside user-space and uses its AWS IAM-linked role (IRSA) to authenticatingly push the image layers to Amazon ECR.
+1.4 The Git agent stage updates the target application release property tag directly inside the GitOps file (charts/django-app/values.yaml) and commits it back to the main branch.
 
-# Push the container image layers up to AWS ECR
-docker push <Account ID>.dkr.ecr.us-west-2.amazonaws.com/lesson-5-ecr:latest
-```
+2. The Continuous Delivery (CD) Stage — Argo CD:
 
-2. Deploy the Application using Helm:
+As soon as the new image tag is detected in the Git repository:
 
-Navigate to the root directory and install your custom Helm chart into the Kubernetes cluster:
-
-```bash
-# Install the Django application chart
-helm install production-django ./charts/django-app
-```
+2.1 The Argo CD Application Controller parses the update.
+2.2 Argo CD automatically recalculates cluster targets, flags the existing cluster resources as OutOfSync, and triggers a non-disruptive, zero-downtime rolling update.
+2.3 The cluster workloads match the explicit target definitions in Git without running any local kubectl scripts.
 
 ## Infrastructure & Deployment Verification
 
-Ensure that all components are running optimally inside the cluster:
+1. Verify Jenkins Connectivity
+
+Access your automatically configured Jenkins dashboard to track pipeline execution
 
 ```bash
-# Check the operational status of your worker node instances
+# Fetch the initial admin password from the chart secret store
+kubectl exec --namespace jenkins -it svc/jenkins -c jenkins -- /bin/cat /run/secrets/additional/chart-admin-password
+
+# Port-forward the internal controller service to your local machine
+kubectl port-forward svc/jenkins 8080:8080 -n jenkins
+```
+
+Navigate to http://localhost:8080. Your Jenkins instance comes pre-configured via JCasC with the required GitHub API keys and your operational infrastructure pipeline seed job!
+
+2. Verify Argo CD Synchronizations
+
+Audit live application statuses via the Argo CD Web UI:
+
+```bash
+# Retrieve the auto-generated administrative decryption password
+kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 -d
+
+# Get the public LoadBalancer URL assigned by AWS
+kubectl get svc -n argocd argocd-server -o jsonpath="{.status.loadBalancer.ingress[0].hostname}"
+```
+
+Navigate to the printed https://<AWS-ELB-URL> address in your browser and log in as `admin`.
+
+3. Inspect Live Cluster State
+
+Ensure all application and system pods are running optimally across the cluster:
+
+```bash
+# Check worker node statuses and EBS CSI driver volumes attachment
 kubectl get nodes
 
-# Monitor the running application Pods
-kubectl get pods
+# Monitor production pods in the target namespace
+kubectl get pods -n prod
 
-# View the ConfigMap holding the application environment variables
-kubectl get configmap
-
-# View the Horizontal Pod Autoscaler status and CPU utilization tracking
-kubectl get hpa
-
-# Locate the LoadBalancer public address assigned to your application
-kubectl get svc
+# Trace LoadBalancer entrypoint routing configurations
+kubectl get svc -n prod
 ```
 
 ## Tearing Down Infrastructure:
 
 ```bash
-# Uninstall the application Helm deployment
-helm uninstall production-django
+# 1. Clean up and destroy all primary cluster infrastructure via root Terraform
+terraform destroy -auto-approve
 
-# Clean up and destroy all AWS infrastructure via Terraform
-terraform destroy
+# 2. Navigate to the state management module directory
+cd modules/s3-backend
+
+# 3. Destroy backend storage pools and lock-tracking tables completely
+terraform destroy -auto-approve
 ```
 
 ## Module & Component Architecture
@@ -171,15 +216,19 @@ This module manages container image storage.
 - **Account-Locked Access Policy**: Dynamically fetches the active AWS Account ID using data "aws_caller_identity" and restricts container image Push and Pull capabilities strictly to the root account (arn:aws:iam::${account_id}:root). This protects repository from accidental global/public access.
 - **Lifecycle Policy**: Enforces cost optimization rules by expiring older image tags automatically while retaining exactly the top 10 copies.
 
-4. eks
+4. eks & aws_ebs_csi_driver
 
 - **Control Plane**: Deploys a managed Kubernetes master plane with endpoint public and private access enabled for direct kubectl integrations.
 - **Authentication & Security**: Utilizes EKS Access Entries (authentication_mode = "API") to bind administrative role policies directly to the deploying IAM principal securely.
 - **Managed Worker Node Groups**: Deploys AWS EC2 instances running EKS-optimized Linux AMIs. Nodes are sized as t3.small to ensure the core Kubernetes networking system pods have sufficient memory to run without failing.
+- **AWS EBS CSI Driver**: Automatically mounts persistent block store drives (gp3) to cluster worker nodes using an IRSA-linked role (ebs-csi-controller-sa). This keeps Jenkins pipelines and historical data intact across Pod restarts.
 
-5. charts/django-app
+5. jenkins
 
-- **Deployment**: Configures exactly how the Django containers execute. Features specific CPU and Memory resource request boundaries so cluster schedulers can calculate resource metrics effectively.
-- **Service**: Spines up an external-facing cloud LoadBalancer. It maps external HTTP port 80 requests directly down into internal Django container workloads listening on port 8000.
-- **ConfigMap**: Dynamically decouples configuration from code by generating environment variables directly out of values.yaml maps and injection via envFrom into the pods.
-- **Horizontal Pod Autoscaler (HPA)**: Implements automated elasticity. It continuously tracks target resource metrics, horizontally scaling container replica instances from a baseline minimum of 2 up to a maximum of 6 pods whenever collective CPU usage exceeds 70%.
+- **Dynamic Agents**: Avoids fixed build nodes by spawning temporary worker Pods on demand using the Kubernetes plugin.
+- **JCasC Automation**: Boots up pre-configured with secure credentials and an automated seed-job. The seed job automatically builds and registers target application pipelines from Git code repositories.
+
+5. argo_cd
+
+- **App-of-Apps Pattern**:Instead of managing individual application charts through Terraform, a root Helm chart (argo_apps) bootstraps other deployment targets inside the cluster.
+- **Application CRD**: Monitors the charts/django-app/ pathway on the target repository. It automatically reconciles configuration drift (selfHeal = true) and auto-deletes orphaned cloud objects (prune = true).

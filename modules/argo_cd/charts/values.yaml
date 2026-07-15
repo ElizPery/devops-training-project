@@ -1,0 +1,26 @@
+applications:
+  - name: django-app
+    namespace: argocd
+    project: default
+    source:
+      repoURL: https://github.com/ElizPery/devops-training-project.git
+      path: django-chart
+      targetRevision: lesson-8-9
+      helm:
+        valueFiles:
+          - values.yaml
+    destination:
+      server: https://kubernetes.default.svc
+      namespace: default
+    syncPolicy:
+      automated:
+        prune: true
+        selfHeal: true
+
+repositories:
+  - name: devops-project-repo
+    url: https://github.com/ElizPery/devops-training-project.git
+
+repoConfig:
+  insecure: "true"
+  enableLfs: "true"
