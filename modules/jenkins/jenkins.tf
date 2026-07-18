@@ -88,7 +88,8 @@ resource "kubernetes_secret" "jenkins_secrets" {
 
   data = {
     "github-pat"     = var.github_pat
-    "admin-password" = var.jenkins_admin_password
+    "jenkins-admin-password" = var.jenkins_admin_password
+    "jenkins-admin-user" = "admin"
   }
 }
 

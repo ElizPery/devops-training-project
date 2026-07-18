@@ -1,11 +1,11 @@
  controller:
   image:
-    tag: "2.567.1"
+    tag: "2.504.1"
 
   admin:
-    username: admin
     existingSecret: "jenkins-secrets"
-    passwordSecretKey: "admin-password"
+    userSecretKey: "jenkins-admin-user"
+    passwordSecretKey: "jenkins-admin-password"
 
   serviceType: LoadBalancer
   servicePort: 80
