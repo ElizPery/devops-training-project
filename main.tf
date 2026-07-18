@@ -84,6 +84,8 @@ module "jenkins" {
 
   oidc_provider_arn = module.eks.oidc_provider_arn
   oidc_provider_url = module.eks.oidc_provider_url
+  jenkins_admin_password = var.jenkins_admin_password
+  github_pat = var.github_pat
 
   providers = {
     helm = helm

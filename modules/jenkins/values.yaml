@@ -1,6 +1,6 @@
  controller:
   image:
-    tag: "2.504.1"
+    tag: "2.567.1"
 
   admin:
     username: admin
