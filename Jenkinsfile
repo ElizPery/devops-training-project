@@ -28,7 +28,7 @@ pipeline {
   }
 
   environment {
-    ECR_REGISTRY = "<Account ID>.dkr.ecr.us-west-2.amazonaws.com"
+    ECR_REGISTRY = "851725342702.dkr.ecr.us-west-2.amazonaws.com"
     IMAGE_NAME   = "app"
     IMAGE_TAG    = "v1.0.${BUILD_NUMBER}"
 
@@ -45,9 +45,7 @@ pipeline {
               --context `pwd` \\
               --dockerfile `pwd`/docker/django/Dockerfile \\
               --destination=$ECR_REGISTRY/$IMAGE_NAME:$IMAGE_TAG \\
-              --cache=true \\
-              --insecure \\
-              --skip-tls-verify
+              --cache=true
           '''
         }
       }

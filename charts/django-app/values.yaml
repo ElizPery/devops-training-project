@@ -1,5 +1,5 @@
 image:
-  repository: <Account ID>.dkr.ecr.us-west-2.amazonaws.com/lesson-5-ecr
+  repository: 851725342702.dkr.ecr.us-west-2.amazonaws.com/lesson-5-ecr
   tag: latest
   pullPolicy: IfNotPresent
 

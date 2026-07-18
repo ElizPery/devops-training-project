@@ -4,7 +4,8 @@
 
   admin:
     username: admin
-    password: admin123
+    existingSecret: "jenkins-secrets"
+    passwordSecretKey: "admin-password"
 
   serviceType: LoadBalancer
   servicePort: 80
@@ -20,10 +21,17 @@
       cpu: "250m"
       memory: "512Mi"
 
-  persistentVolume:
+  persistence:
     enabled: true
     storageClass: "ebs-sc"
-    size: 10Gi
+    size: "10Gi"
+
+  extraEnv:
+    - name: GITHUB_PAT
+      valueFrom:
+        secretKeyRef:
+          name: jenkins-secrets
+          key: github-pat
 
   installPlugins:
     - kubernetes:latest
@@ -51,7 +59,7 @@
                       scope: GLOBAL
                       id: github-token
                       username: ElizPery
-                      password: <YOUR_GITHUB_PERSONAL_ACCESS_TOKEN>
+                      password: ${GITHUB_PAT}
                       description: GitHub PAT
       seed-job: |
         jobs:

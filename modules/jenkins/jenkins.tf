@@ -80,6 +80,18 @@ resource "kubernetes_service_account_v1" "jenkins_sa" {
   depends_on = [kubernetes_namespace.jenkins]
 }
 
+resource "kubernetes_secret" "jenkins_secrets" {
+  metadata {
+    name      = "jenkins-secrets"
+    namespace = "jenkins"
+  }
+
+  data = {
+    "github-pat"     = var.github_pat
+    "admin-password" = var.jenkins_admin_password
+  }
+}
+
 resource "helm_release" "jenkins" {
   name             = "jenkins"
   namespace        = "jenkins"
@@ -93,7 +105,8 @@ resource "helm_release" "jenkins" {
   ]
 
   depends_on = [
-    kubernetes_service_account_v1.jenkins_sa
+    kubernetes_service_account_v1.jenkins_sa,
+    kubernetes_secret.jenkins_secrets
   ]
 
 }

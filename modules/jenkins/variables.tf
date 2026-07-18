@@ -18,3 +18,15 @@ variable "oidc_provider_url" {
   description = "The URL of the OIDC Provider for EKS IRSA"
   type        = string
 }
+
+variable "github_pat" {
+  type        = string
+  description = "GitHub Personal Access Token for Jenkins"
+  sensitive   = true 
+}
+
+variable "jenkins_admin_password" {
+  type        = string
+  description = "Jenkins Admin Password"
+  sensitive   = true 
+}

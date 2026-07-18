@@ -49,7 +49,7 @@ lesson-8-9/
 │   │   └── outputs.tf       # Dynamic service connectivity tracking[cite: 1]
 │   │ 
 │   └── argo_cd/             # GitOps CD Engine Module (Helm-managed)
-│       ├── jenkins.tf       # Core Argo CD Helm release and App-of-Apps bootstrapper[cite: 10]
+│       ├── argo_cd.tf       # Core Argo CD Helm release and App-of-Apps bootstrapper[cite: 10]
 │       ├── variables.tf     # Chart tags and namespace overrides[cite: 9]
 │       ├── providers.tf     # Cluster provider endpoints[cite: 8]
 │       ├── values.yaml      # UI exposure and service access properties[cite: 7]
@@ -138,8 +138,8 @@ As soon as the new image tag is detected in the Git repository:
 Access your automatically configured Jenkins dashboard to track pipeline execution
 
 ```bash
-# Fetch the initial admin password from the chart secret store
-kubectl exec --namespace jenkins -it svc/jenkins -c jenkins -- /bin/cat /run/secrets/additional/chart-admin-password
+# Getting an automatically generated Jenkins admin password
+kubectl get secret --namespace jenkins jenkins -o jsonpath="{.data.jenkins-admin-password}" | base64 --decode
 
 # Port-forward the internal controller service to your local machine
 kubectl port-forward svc/jenkins 8080:80 -n jenkins
@@ -155,11 +155,14 @@ Audit live application statuses via the Argo CD Web UI:
 # Retrieve the auto-generated administrative decryption password
 kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 -d
 
-# Get the public LoadBalancer URL assigned by AWS
-kubectl get svc -n argocd argocd-server -o jsonpath="{.status.loadBalancer.ingress[0].hostname}"
+# Get the public LoadBalancer URL assigned by AWS (if type: LoadBalancer is used)
+kubectl get svc -n argocd argo-cd-argocd-server -o jsonpath="{.status.loadBalancer.ingress[0].hostname}"
+
+# ALTERNATIVE: Port-forward the console if it is deployed without a public LoadBalancer
+kubectl port-forward -n argocd svc/argo-cd-argocd-server 8081:443
 ```
 
-Navigate to the printed https://<AWS-ELB-URL> address in your browser and log in as `admin`.
+Navigate to the printed https://AWS-ELB-URL address (or https://localhost:8081 if using port-forward) in your browser and log in as `admin`.
 
 3. Inspect Live Cluster State
 
@@ -228,7 +231,7 @@ This module manages container image storage.
 - **Dynamic Agents**: Avoids fixed build nodes by spawning temporary worker Pods on demand using the Kubernetes plugin.
 - **JCasC Automation**: Boots up pre-configured with secure credentials and an automated seed-job. The seed job automatically builds and registers target application pipelines from Git code repositories.
 
-5. argo_cd
+6. argo_cd
 
 - **App-of-Apps Pattern**:Instead of managing individual application charts through Terraform, a root Helm chart (argo_apps) bootstraps other deployment targets inside the cluster.
 - **Application CRD**: Monitors the charts/django-app/ pathway on the target repository. It automatically reconciles configuration drift (selfHeal = true) and auto-deletes orphaned cloud objects (prune = true).
