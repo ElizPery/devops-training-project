@@ -139,7 +139,7 @@ Access your automatically configured Jenkins dashboard to track pipeline executi
 
 ```bash
 # Getting an automatically generated Jenkins admin password
-kubectl get secret --namespace jenkins jenkins -o jsonpath="{.data.jenkins-admin-password}" | base64 --decode
+kubectl get secret --namespace jenkins jenkins-secrets -o jsonpath="{.data.jenkins-admin-password}" | base64 --decode
 
 # Port-forward the internal controller service to your local machine
 kubectl port-forward svc/jenkins 8080:80 -n jenkins
