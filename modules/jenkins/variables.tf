@@ -30,3 +30,8 @@ variable "jenkins_admin_password" {
   description = "Jenkins Admin Password"
   sensitive   = true 
 }
+
+variable "ecr_repository_arn" {
+  type        = string
+  description = "ARN of the ECR repository for Jenkins IAM policy"
+}

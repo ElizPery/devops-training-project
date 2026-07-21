@@ -1,5 +1,3 @@
-data "aws_caller_identity" "current" {}
-
 # IAM role for EKS cluster
 resource "aws_iam_role" "eks" {
   name = "${var.cluster_name}-eks-cluster"

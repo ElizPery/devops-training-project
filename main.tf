@@ -23,7 +23,7 @@ provider "kubernetes" {
   exec {
     api_version = "client.authentication.k8s.io/v1beta1"
     command     = "aws"
-    args        = ["eks", "get-token", "--cluster-name", "eks-cluster-demo"]
+    args        = ["eks", "get-token", "--cluster-name", module.eks.eks_cluster_name, "--region", var.aws_region]
   }
 }
 
@@ -35,13 +35,13 @@ provider "helm" {
     exec {
       api_version = "client.authentication.k8s.io/v1beta1"
       command     = "aws"
-      args        = ["eks", "get-token", "--cluster-name", "eks-cluster-demo"]
+      args        = ["eks", "get-token", "--cluster-name", module.eks.eks_cluster_name, "--region", var.aws_region]
     }
   }
 }
 
 provider "aws" {
-  region = "us-west-2"
+  region = var.aws_region
 }
 
 # Connecting the S3 and DynamoDB modules
@@ -54,24 +54,24 @@ module "s3_backend" {
 # Connecting the VPC module
 module "vpc" {
   source             = "./modules/vpc"
-  vpc_cidr_block     = "10.0.0.0/16"
-  public_subnets     = ["10.0.1.0/24", "10.0.2.0/24", "10.0.3.0/24"]
-  private_subnets    = ["10.0.4.0/24", "10.0.5.0/24", "10.0.6.0/24"]
-  availability_zones = ["us-west-2a", "us-west-2b", "us-west-2c"]
-  vpc_name           = "lesson-5-vpc"
+  vpc_cidr_block     = var.vpc_cidr_block
+  public_subnets     = var.public_subnets
+  private_subnets    = var.private_subnets
+  availability_zones = var.availability_zones
+  vpc_name           = var.vpc_name
 }
 
 # Connecting the ECR module
 module "ecr" {
   source      = "./modules/ecr"
-  ecr_name    = "lesson-5-ecr"
+  ecr_name    = var.ecr_name
   scan_on_push = true
 }
 
 module "eks" {
   source          = "./modules/eks"          
-  cluster_name    = "eks-cluster-demo"            
-  subnet_ids      = module.vpc.public_subnets     
+  cluster_name    = var.cluster_name            
+  subnet_ids      = module.vpc.private_subnets     
   instance_type   = "t3.small"                    
   desired_size    = 3                             
   max_size        = 4                             
@@ -81,11 +81,14 @@ module "eks" {
 module "jenkins" {
   source       = "./modules/jenkins"
   cluster_name = module.eks.eks_cluster_name
+  ecr_repository_arn = module.ecr.ecr_repository_arn
 
   oidc_provider_arn = module.eks.oidc_provider_arn
   oidc_provider_url = module.eks.oidc_provider_url
   jenkins_admin_password = var.jenkins_admin_password
   github_pat = var.github_pat
+
+  depends_on = [module.eks]
 
   providers = {
     helm = helm
@@ -97,6 +100,8 @@ module "argo_cd" {
   source       = "./modules/argo_cd"
   namespace    = "argocd"
   chart_version = "5.46.4"
+
+  depends_on = [module.eks]
 
   providers = {
     helm       = helm

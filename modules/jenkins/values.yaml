@@ -1,6 +1,6 @@
- controller:
+controller:
   image:
-    tag: "2.504.1"
+    tag: "2.555.2-lts-jdk21"
 
   admin:
     existingSecret: "jenkins-secrets"
@@ -21,18 +21,6 @@
       cpu: "250m"
       memory: "512Mi"
 
-  persistence:
-    enabled: true
-    storageClass: "ebs-sc"
-    size: "10Gi"
-
-  extraEnv:
-    - name: GITHUB_PAT
-      valueFrom:
-        secretKeyRef:
-          name: jenkins-secrets
-          key: github-pat
-
   installPlugins:
     - kubernetes:latest
     - workflow-aggregator:latest
@@ -44,56 +32,82 @@
     - docker-workflow:latest
     - job-dsl:latest
 
-  serviceAccount:
-     name: jenkins-sa
-     create: false
+  extraEnv:
+    - name: GITHUB_PAT
+      valueFrom:
+        secretKeyRef:
+          name: jenkins-secrets
+          key: github-pat
 
-  JCasC:
-    configScripts:
-      credentials: |
-        credentials:
-          system:
-            domainCredentials:
-              - credentials:
-                  - usernamePassword:
-                      scope: GLOBAL
-                      id: github-token
-                      username: ElizPery
-                      password: ${GITHUB_PAT}
-                      description: GitHub PAT
-      seed-job: |
-        jobs:
-          - script: >
-              job('seed-job') {
-                description('Job to generate pipeline for Django project')
-                scm {
-                  git {
-                    remote {
-                      url('https://github.com/ElizPery/devops-training-project.git')
-                      credentials('github-token')
-                    }
-                    branches('*/lesson-8-9')
+persistence:
+  enabled: true
+  storageClass: "ebs-sc"
+  size: "10Gi"
+
+serviceAccount:
+  name: jenkins-sa
+  create: false
+
+agent:
+  enabled: true
+  namespace: jenkins
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "256Mi"
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+
+rbac:
+  create: true
+
+JCasC:
+  configScripts:
+    credentials: |
+      credentials:
+        system:
+          domainCredentials:
+            - credentials:
+                - usernamePassword:
+                    scope: GLOBAL
+                    id: github-token
+                    username: ElizPery
+                    password: ${GITHUB_PAT}
+                    description: GitHub PAT
+    seed-job: |
+      jobs:
+        - script: >
+            job('seed-job') {
+              description('Job to generate pipeline for Django project')
+              scm {
+                git {
+                  remote {
+                    url('https://github.com/ElizPery/devops-training-project.git')
+                    credentials('github-token')
                   }
+                  branches('*/lesson-8-9')
                 }
-                steps {
-                  dsl {
-                    text('''
-                      pipelineJob("goit-django-docker") {
-                        definition {
-                          cpsScm {
-                            scm {
-                              git {
-                                remote {
-                                  url("https://github.com/ElizPery/devops-training-project.git")
-                                  credentials("github-token")
-                                }
-                                branches("*/lesson-8-9")
+              }
+              steps {
+                dsl {
+                  text('''
+                    pipelineJob("goit-django-docker") {
+                      definition {
+                        cpsScm {
+                          scm {
+                            git {
+                              remote {
+                                url("https://github.com/ElizPery/devops-training-project.git")
+                                credentials("github-token")
                               }
+                              branches("*/lesson-8-9")
                             }
                           }
                         }
                       }
-                    ''')
-                  }
+                    }
+                  ''')
                 }
               }
+            }

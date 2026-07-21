@@ -49,20 +49,28 @@ resource "aws_iam_role_policy" "jenkins_ecr_policy" {
   role = aws_iam_role.jenkins_kaniko_role.id
 
   policy = jsonencode({
-    Version = "2012-10-17",
+    Version = "2012-10-17"
     Statement = [
       {
-        Effect = "Allow",
+        Sid      = "EcrAuthToken"
+        Effect   = "Allow"
+        Action   = "ecr:GetAuthorizationToken"
+        Resource = "*"
+      },
+      {
+        Sid    = "EcrPushPull"
+        Effect = "Allow"
         Action = [
-          "ecr:GetAuthorizationToken",
           "ecr:BatchCheckLayerAvailability",
+          "ecr:GetDownloadUrlForLayer",
+          "ecr:BatchGetImage",
           "ecr:PutImage",
           "ecr:InitiateLayerUpload",
           "ecr:UploadLayerPart",
           "ecr:CompleteLayerUpload",
           "ecr:DescribeRepositories"
-        ],
-        Resource = "*"
+        ]
+        Resource = var.ecr_repository_arn
       }
     ]
   })
@@ -95,11 +103,14 @@ resource "kubernetes_secret" "jenkins_secrets" {
 
 resource "helm_release" "jenkins" {
   name             = "jenkins"
-  namespace        = "jenkins"
+  namespace        = kubernetes_namespace.jenkins.metadata[0].name
   repository       = "https://charts.jenkins.io"
   chart            = "jenkins"
   version          = "5.8.27"
-  create_namespace = true
+  create_namespace = false
+
+  cleanup_on_fail  = true   
+  atomic           = true
 
   values = [
     file("${path.module}/values.yaml")

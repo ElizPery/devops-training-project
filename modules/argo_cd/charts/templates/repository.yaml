@@ -1,10 +1,13 @@
+{{- range .Values.repositories }}
 apiVersion: v1
 kind: Secret
 metadata:
-  name: gitops-repo-credentials
+  name: {{ .name }}-repo-credentials
   namespace: argocd
   labels:
     argocd.argoproj.io/secret-type: repository
 type: Opaque
 stringData:
-  url: {{ .Values.app.repositoryUrl | quote }}
+  url: {{ .url | quote }}
+---
+{{- end }}

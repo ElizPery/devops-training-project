@@ -12,11 +12,12 @@ ingress:
   enabled: false
 
 config:
+  DEBUG: "False"
+  ALLOWED_HOSTS: ['localhost', '127.0.0.1', 'django', '*']
   POSTGRES_HOST: db 
   POSTGRES_PORT: 5432
   POSTGRES_USER: django_user
   POSTGRES_DB: django_db
-  POSTGRES_PASSWORD: pass9764gd
 
 replicaCount: 2
 
@@ -25,3 +26,6 @@ autoscaling:
   minReplicas: 2
   maxReplicas: 6
   targetCPUUtilizationPercentage: 70
+
+secret:
+  postgresPassword: "pass9764gd"

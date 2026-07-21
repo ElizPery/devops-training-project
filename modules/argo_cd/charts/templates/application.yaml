@@ -1,25 +1,26 @@
+{{- range .Values.applications }}
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: django-app
-  namespace: argocd
+  name: {{ .name }}
+  namespace: {{ .namespace | default "argocd" }}
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
-  project: default
+  project: {{ .project | default "default" }}
   source:
-    repoURL: {{ .Values.app.repositoryUrl | quote }}
-    targetRevision: {{ .Values.app.targetRevision | quote }}
-    path: charts/django-app
+    repoURL: {{ .source.repositoryUrl | quote }}
+    targetRevision: {{ .source.targetRevision | quote }}
+    path: {{ .source.path | quote }}
     helm:
       valueFiles:
-        - values.yaml
+        {{- toYaml .source.helm.valueFiles | nindent 8 }}
   destination:
-    server: https://kubernetes.default.svc
-    namespace: prod
+    server: {{ .destination.server | quote }}
+    namespace: {{ .destination.namespace | quote }}
   syncPolicy:
-    automated:
-      prune: true
-      selfHeal: true
+    {{- toYaml .syncPolicy | nindent 4 }}
     syncOptions:
       - CreateNamespace=true
+---
+{{- end }}

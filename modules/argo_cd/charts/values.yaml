@@ -3,8 +3,8 @@ applications:
     namespace: argocd
     project: default
     source:
-      repoURL: https://github.com/ElizPery/devops-training-project.git
-      path: django-chart
+      repositoryUrl: https://github.com/ElizPery/devops-training-project.git
+      path: charts/django-app
       targetRevision: lesson-8-9
       helm:
         valueFiles:
