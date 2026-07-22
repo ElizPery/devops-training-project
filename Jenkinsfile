@@ -41,13 +41,13 @@ pipeline {
   }
 
   environment {
-    AWS_REGION   = 'us-west-2'
-    ECR_REGISTRY = '851725342702.dkr.ecr.us-west-2.amazonaws.com'
+    ECR_REGISTRY = "${env.AWS_ACCOUNT_ID}.dkr.ecr.${env.AWS_REGION}.amazonaws.com"
     IMAGE_NAME   = 'lesson-5-ecr'
     IMAGE_TAG    = "v1.0.${BUILD_NUMBER}"
     VALUES_PATH  = 'charts/django-app/values.yaml'
     APP_CONTEXT  = 'docker/django'
     GIT_BRANCH   = 'lesson-8-9'
+    GIT_REPO_URL = "${env.GIT_REPO_URL}"
   }
 
   stages {
@@ -111,7 +111,7 @@ pipeline {
               git commit -m "ci: bump image tag to ${IMAGE_TAG} [skip ci]"
 
               set +x
-              REPO_PATH=$(printf '%s' "https://github.com/ElizPery/devops-training-project.git" | sed -e 's#^https://##')
+              REPO_PATH=$(printf '%s' "${GIT_REPO_URL}" | sed -e 's#^https://##')
               git push "https://${GIT_USERNAME}:${GITHUB_TOKEN}@${REPO_PATH}" "HEAD:${GIT_BRANCH}"
               set -x
             '''

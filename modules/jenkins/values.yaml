@@ -1,6 +1,25 @@
 controller:
   image:
-    tag: "2.555.2-lts-jdk21"
+    tag: "2.504.1"
+
+  healthProbes: true
+  probes:
+    liveness:
+      initialDelaySeconds: 180  
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 12   
+    readiness:
+      initialDelaySeconds: 120
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 10
+
+  startupProbe:
+    failureThreshold: 30
+    periodSeconds: 10
+    timeoutSeconds: 5
+    initialDelaySeconds: 30
 
   admin:
     existingSecret: "jenkins-secrets"
@@ -53,11 +72,11 @@ agent:
   namespace: jenkins
   resources:
     requests:
-      cpu: "100m"
-      memory: "256Mi"
+      cpu: "250m"
+      memory: "512Mi"
     limits:
       cpu: "500m"
-      memory: "512Mi"
+      memory: "1024Mi"
 
 rbac:
   create: true

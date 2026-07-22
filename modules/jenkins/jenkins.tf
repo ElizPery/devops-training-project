@@ -1,3 +1,6 @@
+data "aws_caller_identity" "current" {}
+data "aws_region" "current" {}
+
 resource "kubernetes_namespace" "jenkins" {
   metadata {
     name = "jenkins"
@@ -14,8 +17,8 @@ resource "kubernetes_storage_class_v1" "ebs_sc" {
 
   storage_provisioner = "ebs.csi.aws.com"
 
-  reclaim_policy       = "Delete"
-  volume_binding_mode  = "WaitForFirstConsumer"
+  reclaim_policy      = "Delete"
+  volume_binding_mode = "WaitForFirstConsumer"
 
   parameters = {
     type = "gp3"
@@ -95,9 +98,9 @@ resource "kubernetes_secret" "jenkins_secrets" {
   }
 
   data = {
-    "github-pat"     = var.github_pat
+    "github-pat"             = var.github_pat
     "jenkins-admin-password" = var.jenkins_admin_password
-    "jenkins-admin-user" = "admin"
+    "jenkins-admin-user"     = "admin"
   }
 }
 
@@ -109,12 +112,42 @@ resource "helm_release" "jenkins" {
   version          = "5.8.27"
   create_namespace = false
 
-  cleanup_on_fail  = true   
-  atomic           = true
+  timeout = 900
+
+  cleanup_on_fail = true
+  atomic          = true
 
   values = [
     file("${path.module}/values.yaml")
   ]
+
+  set {
+    name  = "controller.extraEnv[0].name"
+    value = "AWS_ACCOUNT_ID"
+  }
+  set {
+    name  = "controller.extraEnv[0].value"
+    value = data.aws_caller_identity.current.account_id
+  }
+
+  set {
+    name  = "controller.extraEnv[1].name"
+    value = "AWS_REGION"
+  }
+  set {
+    name  = "controller.extraEnv[1].value"
+    value = data.aws_region.current.name
+  }
+
+  set {
+    name  = "controller.extraEnv[2].name"
+    value = "GIT_REPO_URL"
+  }
+
+  set {
+    name  = "controller.extraEnv[2].value"
+    value = var.git_repository_url
+  }
 
   depends_on = [
     kubernetes_service_account_v1.jenkins_sa,

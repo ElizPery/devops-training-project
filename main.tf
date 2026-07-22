@@ -7,7 +7,7 @@ terraform {
     }
     helm = {
       source  = "hashicorp/helm"
-      version = "~> 2.12" 
+      version = "~> 2.12"
     }
     kubernetes = {
       source  = "hashicorp/kubernetes"
@@ -19,7 +19,7 @@ terraform {
 provider "kubernetes" {
   host                   = module.eks.endpoint
   cluster_ca_certificate = base64decode(module.eks.certificate_authority_data)
-  
+
   exec {
     api_version = "client.authentication.k8s.io/v1beta1"
     command     = "aws"
@@ -31,7 +31,7 @@ provider "helm" {
   kubernetes {
     host                   = module.eks.endpoint
     cluster_ca_certificate = base64decode(module.eks.certificate_authority_data)
-    
+
     exec {
       api_version = "client.authentication.k8s.io/v1beta1"
       command     = "aws"
@@ -63,42 +63,44 @@ module "vpc" {
 
 # Connecting the ECR module
 module "ecr" {
-  source      = "./modules/ecr"
-  ecr_name    = var.ecr_name
+  source       = "./modules/ecr"
+  ecr_name     = var.ecr_name
   scan_on_push = true
 }
 
 module "eks" {
-  source          = "./modules/eks"          
-  cluster_name    = var.cluster_name            
-  subnet_ids      = module.vpc.private_subnets     
-  instance_type   = "t3.small"                    
-  desired_size    = 3                             
-  max_size        = 4                             
-  min_size        = 2                             
+  source        = "./modules/eks"
+  cluster_name  = var.cluster_name
+  subnet_ids    = module.vpc.private_subnets
+  instance_type = "t3.small"
+  desired_size  = 3
+  max_size      = 4
+  min_size      = 2
 }
 
 module "jenkins" {
-  source       = "./modules/jenkins"
-  cluster_name = module.eks.eks_cluster_name
+  source             = "./modules/jenkins"
+  cluster_name       = module.eks.eks_cluster_name
   ecr_repository_arn = module.ecr.ecr_repository_arn
 
-  oidc_provider_arn = module.eks.oidc_provider_arn
-  oidc_provider_url = module.eks.oidc_provider_url
+  oidc_provider_arn      = module.eks.oidc_provider_arn
+  oidc_provider_url      = module.eks.oidc_provider_url
   jenkins_admin_password = var.jenkins_admin_password
-  github_pat = var.github_pat
+  github_pat             = var.github_pat
+
+  git_repository_url = "https://github.com/ElizPery/devops-training-project.git"
 
   depends_on = [module.eks]
 
   providers = {
-    helm = helm
+    helm       = helm
     kubernetes = kubernetes
   }
 }
 
 module "argo_cd" {
-  source       = "./modules/argo_cd"
-  namespace    = "argocd"
+  source        = "./modules/argo_cd"
+  namespace     = "argocd"
   chart_version = "5.46.4"
 
   depends_on = [module.eks]

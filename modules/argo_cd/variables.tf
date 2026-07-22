@@ -13,5 +13,5 @@ variable "namespace" {
 variable "chart_version" {
   description = "Argo CD version of the chart"
   type        = string
-  default     = "5.46.4" 
+  default     = "5.46.4"
 }

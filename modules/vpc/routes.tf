@@ -1,22 +1,22 @@
- # Create a route table for public subnets
+# Create a route table for public subnets
 resource "aws_route_table" "public" {
-  vpc_id = aws_vpc.main.id  # Bind the table to our VPC
+  vpc_id = aws_vpc.main.id # Bind the table to our VPC
 
   tags = {
-    Name = "${var.vpc_name}-public-rt"  # Tag for route table
+    Name = "${var.vpc_name}-public-rt" # Tag for route table
   }
 }
 
 # Add a route for accessing the Internet through the Internet Gateway
 resource "aws_route" "public_internet" {
-  route_table_id         = aws_route_table.public.id  # ID of the route table
-  destination_cidr_block = "0.0.0.0/0"               # All IP addresses
-  gateway_id             = aws_internet_gateway.igw.id  # Specify Internet Gateway as output
+  route_table_id         = aws_route_table.public.id   # ID of the route table
+  destination_cidr_block = "0.0.0.0/0"                 # All IP addresses
+  gateway_id             = aws_internet_gateway.igw.id # Specify Internet Gateway as output
 }
 
 # Bind the route table to public subnets
 resource "aws_route_table_association" "public" {
-  count          = length(var.public_subnets)  # Bind each subnet
+  count          = length(var.public_subnets) # Bind each subnet
   subnet_id      = aws_subnet.public[count.index].id
   route_table_id = aws_route_table.public.id
 }

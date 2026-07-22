@@ -22,16 +22,22 @@ variable "oidc_provider_url" {
 variable "github_pat" {
   type        = string
   description = "GitHub Personal Access Token for Jenkins"
-  sensitive   = true 
+  sensitive   = true
 }
 
 variable "jenkins_admin_password" {
   type        = string
   description = "Jenkins Admin Password"
-  sensitive   = true 
+  sensitive   = true
 }
 
 variable "ecr_repository_arn" {
   type        = string
   description = "ARN of the ECR repository for Jenkins IAM policy"
+}
+
+variable "git_repository_url" {
+  description = "URL of the Git repository for CI/CD"
+  type        = string
+  default     = "https://github.com/ElizPery/devops-training-project.git" # Ваш URL за замовчуванням
 }

@@ -42,10 +42,10 @@ resource "aws_iam_role_policy_attachment" "amazon_ec2_container_registry_read_on
 resource "aws_eks_node_group" "general" {
   # EKS-cluster name
   cluster_name = aws_eks_cluster.eks.name
-  
+
   # Node group name
   node_group_name = "general"
-  
+
   # IAM role for nodes
   node_role_arn = aws_iam_role.nodes.arn
 
@@ -58,19 +58,19 @@ resource "aws_eks_node_group" "general" {
 
   # Scaling Configuration
   scaling_config {
-    desired_size = var.desired_size  
-    max_size     = var.max_size      
-    min_size     = var.min_size      
+    desired_size = var.desired_size
+    max_size     = var.max_size
+    min_size     = var.min_size
   }
 
   # Node update configuration
   update_config {
-    max_unavailable = 1  # The maximum number of nodes that can be updated simultaneously
+    max_unavailable = 1 # The maximum number of nodes that can be updated simultaneously
   }
 
   # Adds labels to nodes
   labels = {
-    role = "general"  # Tag "role" with the value "general"
+    role = "general" # Tag "role" with the value "general"
   }
 
   # Dependencies for creating Node Group

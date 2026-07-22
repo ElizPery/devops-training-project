@@ -1,6 +1,8 @@
 # Python virtual environments
 env
 .venv
+.env
+*.env
 
 # Terraform
 .terraform/
@@ -39,3 +41,9 @@ terraform.rc
 *.swp
 *.swo
 *~
+
+*.sqlite3
+docker/.env
+docker/django/db.sqlite3
+
+__pycache__

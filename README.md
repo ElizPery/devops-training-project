@@ -77,6 +77,46 @@ lesson-8-9/
 └── README.md                # Project documentation
 ```
 
+## CI/CD & Infrastructure Architecture
+
+```mermaid
+graph TD
+    %% Nodes definition
+    User([Developer / Admin])
+    GitRepo[(GitHub Repo)]
+    
+    subgraph EKS_Cluster ["AWS EKS Cluster"]
+        subgraph Jenkins_NS ["Namespace: jenkins"]
+            JenkinsController["Jenkins Controller (JCasC)"]
+            KanikoPod["Kaniko Agent Pod"]
+            IRSA["IRSA ServiceAccount"]
+        end
+        
+        subgraph App_NS ["Namespace: default / django-app"]
+            DjangoApp["Django Workload (Gunicorn)"]
+            PostgresDB[("PostgreSQL DB")]
+        end
+        
+        subgraph Argo_NS ["Namespace: argocd"]
+            ArgoCD["Argo CD Controller"]
+        end
+      
+    end
+    
+    ECR[("AWS ECR Registry")]
+
+    %% Flow connections
+    User -->|1. Git Push| GitRepo
+    JenkinsController -->|2. Triggers Pipeline| KanikoPod
+    KanikoPod -->|3. Uses IRSA to Auth| IRSA
+    KanikoPod -->|4. Build & Push Image| ECR
+    KanikoPod -->|5. Update Helm Tag & Push| GitRepo
+    
+    ArgoCD -->|6. Syncs Manifests / Helm| GitRepo
+    ArgoCD -->|7. Deploys / Updates| DjangoApp
+    DjangoApp -->|8. Connects| PostgresDB
+```
+
 ## Infrastructure Quick Start
 
 1. Initialization and first run (without `backend.tf`):
@@ -130,6 +170,40 @@ As soon as the new image tag is detected in the Git repository:
 2.1 The Argo CD Application Controller parses the update.
 2.2 Argo CD automatically recalculates cluster targets, flags the existing cluster resources as OutOfSync, and triggers a non-disruptive, zero-downtime rolling update.
 2.3 The cluster workloads match the explicit target definitions in Git without running any local kubectl scripts.
+
+## Security & Database Configuration (Helm)
+
+For security reasons, the default PostgreSQL database password in `values.yaml` is set to `CHANGEME`.
+
+> ⚠️ **Important:** Do not use the default password in a live environment! Always override it during deployment.
+
+### Overriding the PostgreSQL Password
+
+You can set a secure password using one of two methods:
+
+#### Option 1: Via the `--set` Flag (CLI)
+Pass the password directly when installing or upgrading the Helm release:
+
+```bash
+helm upgrade --install django-app ./charts/django-app \
+  --set secret.postgresPassword="YourStrongPassword123!"
+```
+
+#### Option 2: Via a Custom Secrets File (Recommended)
+Create a local file named `values-secret.yaml` (ensure this file is listed in `.gitignore`):
+
+```yaml
+secret:
+  postgresPassword: "YourStrongPassword123!"
+```
+
+Deploy the chart passing both values files:
+
+```bash
+helm upgrade --install django-app ./charts/django-app \
+  -f charts/django-app/values.yaml \
+  -f values-secret.yaml
+```
 
 ## Infrastructure & Deployment Verification
 

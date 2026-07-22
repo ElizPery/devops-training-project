@@ -34,12 +34,12 @@ resource "aws_iam_role_policy_attachment" "ebs_irsa_policy" {
 
 # EKS Addon with an IRSA IAM-linked role
 resource "aws_eks_addon" "ebs_csi_driver" {
-  cluster_name                  = aws_eks_cluster.eks.name
-  addon_name                    = "aws-ebs-csi-driver"
+  cluster_name = aws_eks_cluster.eks.name
+  addon_name   = "aws-ebs-csi-driver"
 
   # addon_version                 = "v1.41.0-eksbuild.1"
 
-  service_account_role_arn      = aws_iam_role.ebs_csi_irsa_role.arn
+  service_account_role_arn    = aws_iam_role.ebs_csi_irsa_role.arn
   resolve_conflicts_on_create = "OVERWRITE"
   resolve_conflicts_on_update = "OVERWRITE"
 

@@ -19,8 +19,16 @@ spec:
     server: {{ .destination.server | quote }}
     namespace: {{ .destination.namespace | quote }}
   syncPolicy:
-    {{- toYaml .syncPolicy | nindent 4 }}
+    automated:
+      prune: true
+      selfHeal: true
     syncOptions:
       - CreateNamespace=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 3m
 ---
 {{- end }}

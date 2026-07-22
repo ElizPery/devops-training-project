@@ -16,8 +16,8 @@ resource "aws_iam_role" "eks" {
         }
     ]
     }
-    POLICY
-    }
+  POLICY
+}
 
 # Linking IAM roles to AmazonEKSClusterPolicy policy
 resource "aws_iam_role_policy_attachment" "eks" {
@@ -31,22 +31,22 @@ resource "aws_iam_role_policy_attachment" "eks" {
 # Creation of an EKS cluster
 resource "aws_eks_cluster" "eks" {
   # Cluster name
-  name     = var.cluster_name
+  name = var.cluster_name
 
   # ARN IAM roles that are required to manage the cluster
   role_arn = aws_iam_role.eks.arn
-  
+
   # Network Setup (VPC)
   vpc_config {
-    endpoint_private_access = true   # Includes private access to the API server
-    endpoint_public_access  = true   # Includes public access to the API server
-    subnet_ids = var.subnet_ids      # List of subnets where EKS will operate
+    endpoint_private_access = true           # Includes private access to the API server
+    endpoint_public_access  = true           # Includes public access to the API server
+    subnet_ids              = var.subnet_ids # List of subnets where EKS will operate
   }
 
   # Setting access to the EKS cluster
   access_config {
-    authentication_mode                         = "API"  # Authentication via API
-    bootstrap_cluster_creator_admin_permissions = true   # Grants administrative rights to the user who created the cluster
+    authentication_mode                         = "API" # Authentication via API
+    bootstrap_cluster_creator_admin_permissions = true  # Grants administrative rights to the user who created the cluster
   }
 
   # Dependence on IAM policy for the role of EKS
