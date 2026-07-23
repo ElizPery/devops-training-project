@@ -50,3 +50,9 @@ variable "jenkins_admin_password" {
   sensitive   = true
   description = "Initial Jenkins Admin Password"
 }
+
+variable "db_password" {
+  description = "Master password for the database"
+  type        = string
+  sensitive   = true
+}

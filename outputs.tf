@@ -50,3 +50,10 @@ output "jenkins_release" {
 output "jenkins_namespace" {
   value = module.jenkins.jenkins_namespace
 }
+
+#-------------DB-----------------
+
+output "db_endpoint" {
+  description = "Database connection host (endpoint)"
+  value       = var.use_aurora ? aws_rds_cluster.aurora[0].endpoint : aws_db_instance.standard[0].endpoint
+}

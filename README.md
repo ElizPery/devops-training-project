@@ -1,4 +1,4 @@
-# Lesson 8-9: End-to-End GitOps CI/CD Pipeline with Jenkins, Argo CD and Terraform on AWS
+# Lesson 10: End-to-End GitOps CI/CD Pipeline with Jenkins, Argo CD and Terraform on AWS
 
 This project demonstrates how to provision a production-ready Kubernetes infrastructure on AWS using Terraform and deploy a containerized Django web application utilizing an automated GitOps CI/CD workflow. It seamlessly bridges Jenkins (acting as the CI build engine via dynamic Kubernetes agents and Kaniko) and Argo CD (acting as the CD GitOps controller implementing automated self-healing deployments).
 
@@ -11,10 +11,12 @@ The infrastructure features a custom VPC network architecture, an Elastic Contai
 The project is organized using a modular approach to ensure reusability, maintainability and complete automation:
 
 ```text
-lesson-8-9/
+lesson-db-module/
 │
 ├── main.tf                  # Root configuration to invoke and connect modules
 ├── backend.tf               # Remote state backend configuration (S3 + DynamoDB)
+├── variables.tf             # Global variables declaration
+├── terraform.tfvars         # Environment-specific values (credentials, config overrides)
 ├── outputs.tf               # Global infrastructure outputs
 │
 ├── modules/                 # Directory containing isolated infrastructure modules
@@ -35,6 +37,13 @@ lesson-8-9/
 │   │   ├── variables.tf
 │   │   └── outputs.tf
 │   │
+│   ├── rds/                 # ✅ Universal Database Module (RDS / Aurora)
+│   │   ├── rds.tf           # Standalone RDS instance resources
+│   │   ├── aurora.tf        # High-availability Aurora Cluster resources
+│   │   ├── shared.tf        # Common Security Groups, Subnet Groups, and Parameter Groups
+│   │   ├── variables.tf     # Strict variable typing, descriptions, and defaults
+│   │   └── outputs.tf       # Standardized db_endpoint abstraction
+│   │
 │   ├── eks/                 # Amazon EKS Cluster and Worker Node Groups
 │   │   ├── eks.tf           # Cluster Control Plane & Access Entries
 │   │   ├── aws_ebs_csi_driver.tf # EBS CSI Driver integration with AWS OIDC/IRSA
@@ -42,25 +51,25 @@ lesson-8-9/
 │   │   └── outputs.tf
 │   │
 │   ├── jenkins/             # GitOps CI Engine Module (Helm-managed)
-│   │   ├── jenkins.tf       # Helm release, ServiceAccounts, and K8s RBAC[cite: 5]
+│   │   ├── jenkins.tf       # Helm release, ServiceAccounts, and K8s RBAC
 │   │   ├── variables.tf     # Cluster input mappings[cite: 4]
-│   │   ├── providers.tf     # K8s & Helm cluster access definitions[cite: 3]
+│   │   ├── providers.tf     # K8s & Helm cluster access definitions
 │   │   ├── values.yaml      # Configuration-as-Code (JCasC) & Seed Job configs
-│   │   └── outputs.tf       # Dynamic service connectivity tracking[cite: 1]
+│   │   └── outputs.tf       # Dynamic service connectivity tracking
 │   │ 
 │   └── argo_cd/             # GitOps CD Engine Module (Helm-managed)
-│       ├── argo_cd.tf       # Core Argo CD Helm release and App-of-Apps bootstrapper[cite: 10]
-│       ├── variables.tf     # Chart tags and namespace overrides[cite: 9]
-│       ├── providers.tf     # Cluster provider endpoints[cite: 8]
-│       ├── values.yaml      # UI exposure and service access properties[cite: 7]
-│       ├── outputs.tf       # Dynamic credential commands and endpoint mappings[cite: 6]
-│		│
+│       ├── argo_cd.tf       # Core Argo CD Helm release and App-of-Apps bootstrapper
+│       ├── variables.tf     # Chart tags and namespace overrides
+│       ├── providers.tf     # Cluster provider endpoints
+│       ├── values.yaml      # UI exposure and service access properties
+│       ├── outputs.tf       # Dynamic credential commands and endpoint mappings
+│       │
 │       └── charts/          # Internal App-of-Apps bootstrapping chart
-│ 	 	    ├── Chart.yaml
-│	  	    ├── values.yaml  # Default targets and target branch declarations
-│			└── templates/
-│		        ├── application.yaml # Declarative Argo Application CRD
-│		        └── repository.yaml  # Autowired Git credentials secret[cite: 12]
+│           ├── Chart.yaml
+│           ├── values.yaml  # Default targets and target branch declarations
+│           └── templates/
+│               ├── application.yaml # Declarative Argo Application CRD
+│               └── repository.yaml  # Autowired Git credentials secret
 │
 ├── charts/                  # Infrastructure configurations tracked by Argo CD
 │   └── django-app/          # Helm Chart for the Django Web Application
@@ -70,10 +79,10 @@ lesson-8-9/
 │       │   ├── configmap.yaml
 │       │   └── hpa.yaml
 │       ├── Chart.yaml
-│       └── values.yaml      # Tracked application properties (modified by Jenkins CI)
+│       └── values.yaml      # ConfigMap variables and tracked image tags (modified by Jenkins)
 │
 ├── Jenkinsfile              # Declarative multi-stage pipeline using Kaniko & Git agents
-└── docker/django/Dockerfile               # Production multi-stage Docker build config for Django
+└── docker/django/Dockerfile # Production multi-stage Docker build config for Django
 └── README.md                # Project documentation
 ```
 
@@ -309,3 +318,106 @@ This module manages container image storage.
 
 - **App-of-Apps Pattern**:Instead of managing individual application charts through Terraform, a root Helm chart (argo_apps) bootstraps other deployment targets inside the cluster.
 - **Application CRD**: Monitors the charts/django-app/ pathway on the target repository. It automatically reconciles configuration drift (selfHeal = true) and auto-deletes orphaned cloud objects (prune = true).
+
+7. rds (Flexible Database Module)
+
+A production-ready, highly reusable database module that conditionally abstracts the provisioning of either a standalone AWS RDS instance or a multi-node AWS Aurora Cluster based on a single Boolean flag.
+
+- **Conditional Logic Topology**: Uses advanced count interpolation to isolate environment requirements. Setting use_aurora = true dynamically spins up an Elastic Aurora storage engine cluster combined with functional operational processing compute instances. Setting use_aurora = false gracefully provisions a cost-optimized standalone aws_db_instance.
+- **Shared Network & Security Baselines**: Automatically maps underlying subnets via an aws_db_subnet_group restricted to isolated private VPC segments. An independent aws_security_group isolates database ports (e.g., 5432 for PostgreSQL), opening ingress capabilities exclusively to resources residing within the internal vpc_cidr boundaries (such as EKS node groups).
+- **Declarative Performance Parameters**: Provisions custom performance configuration templates (aws_db_parameter_group or aws_rds_cluster_parameter_group depending on the selected architecture type). These groups enforce key operational settings out of the box:
+-- max_connections = 200 (Optimizes connection pools for simultaneous container connections)
+
+## Universal RDS / Aurora Database Module
+
+This project includes a flexible Terraform module located at `./modules/rds` that provisions either a standalone AWS RDS instance or a high-availability AWS Aurora Cluster based on a single boolean flag (`use_aurora`).
+
+### Usage Examples
+
+#### 1. Provisioning Standalone PostgreSQL (RDS)
+```hcl
+module "rds" {
+  source = "./modules/rds"
+
+  name               = "myapp-db"
+  use_aurora         = false
+  engine             = "postgres"
+  engine_version     = "15.3"
+  instance_class     = "db.t3.small"
+  allocated_storage  = 20
+  db_name            = "myapp"
+  username           = "postgres"
+  password           = "YourStrongPassword123!"
+  vpc_id             = module.vpc.vpc_id
+  subnet_private_ids = module.vpc.private_subnets
+  subnet_public_ids  = module.vpc.public_subnets
+
+  parameters = {
+    max_connections = "200"
+    log_statement   = "all"
+    work_mem        = "4096"
+  }
+}
+```
+
+#### 2. Provisioning Aurora PostgreSQL Cluster
+
+To switch from standalone RDS to Aurora, simply set `use_aurora = true`
+
+```hcl
+module "rds" {
+  source = "./modules/rds"
+
+  name                  = "myapp-aurora"
+  use_aurora            = true
+  aurora_replica_count = 2
+  engine_cluster        = "aurora-postgresql"
+  engine_version_cluster= "15.3"
+  instance_class        = "db.t3.small"
+  db_name               = "myapp"
+  username              = "postgres"
+  password              = "YourStrongPassword123!"
+  vpc_id                = module.vpc.vpc_id
+  subnet_private_ids    = module.vpc.private_subnets
+  subnet_public_ids     = module.vpc.public_subnets
+}
+```
+
+### Module Input Variables
+
+| Variable | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `name` | `string` | *Required* | Name identifier for the database instance or cluster. |
+| `db_name` | `string` | *Required* | Name of the initial database to create. |
+| `username` | `string` | *Required* | Master database administrator username. |
+| `password` | `string` | *Required* | Master database administrator password (**Sensitive**). |
+| `vpc_id` | `string` | *Required* | Target VPC ID where the Security Group will be deployed. |
+| `subnet_private_ids` | `list(string)` | *Required* | List of private subnet IDs used for the DB Subnet Group. |
+| `subnet_public_ids` | `list(string)` | *Required* | List of public subnet IDs used when public access is enabled. |
+| `use_aurora` | `bool` | `false` | Set `true` to provision an Aurora Cluster, or `false` for standalone RDS. |
+| `engine` | `string` | `"postgres"` | Database engine type for standalone RDS. |
+| `engine_version` | `string` | `"14.7"` | Engine version for standalone RDS. |
+| `engine_cluster` | `string` | `"aurora-postgresql"` | Database engine type for Aurora cluster. |
+| `engine_version_cluster` | `string` | `"15.3"` | Engine version for Aurora cluster. |
+| `parameter_group_family_rds` | `string` | `"postgres15"` | DB parameter group family for standalone RDS. |
+| `parameter_group_family_aurora` | `string` | `"aurora-postgresql15"` | DB cluster parameter group family for Aurora. |
+| `instance_class` | `string` | `"db.t3.micro"` | Compute instance class for DB nodes. |
+| `allocated_storage` | `number` | `20` | Storage capacity allocated in GB (standalone RDS only). |
+| `aurora_instance_count` | `number` | `2` | Total number of instances for Aurora (1 primary + replicas). |
+| `aurora_replica_count` | `number` | `1` | Number of reader replica instances for Aurora cluster. |
+| `publicly_accessible` | `bool` | `false` | Controls whether database endpoints are publicly accessible. |
+| `multi_az` | `bool` | `false` | Enables Multi-AZ deployment for standalone RDS instance high availability. |
+| `parameters` | `map(string)` | `{"max_connections":"200", "log_statement":"all", "work_mem":"4096"}` | Key-value map of parameter group settings. |
+| `backup_retention_period` | `string` | `""` | Retention window in days for automated database backups. |
+| `tags` | `map(string)` | `{}` | Key-value map of resource tags to assign to all components. |
+
+### How to Switch Database Engine & Configurations
+
+#### 1. Switch Engine (e.g., PostgreSQL to MySQL):
+
+- Set `engine = "mysql"` and `engine_version = "8.0"` (for RDS).
+- Update `parameter_group_family_rds = "mysql8.0"`.
+
+#### 2. Scale DB Performance::
+
+- Change `instance_class` (e.g., from `db.t3.small` to `db.r6g.xlarge`).
