@@ -342,7 +342,7 @@ module "rds" {
   name               = "myapp-db"
   use_aurora         = false
   engine             = "postgres"
-  engine_version     = "15.3"
+  engine_version     = "15.13"
   instance_class     = "db.t3.small"
   allocated_storage  = 20
   db_name            = "myapp"
@@ -372,7 +372,7 @@ module "rds" {
   use_aurora            = true
   aurora_replica_count = 2
   engine_cluster        = "aurora-postgresql"
-  engine_version_cluster= "15.3"
+  engine_version_cluster= "15.13"
   instance_class        = "db.t3.small"
   db_name               = "myapp"
   username              = "postgres"
@@ -389,6 +389,7 @@ module "rds" {
 | :--- | :--- | :--- | :--- |
 | `name` | `string` | *Required* | Name identifier for the database instance or cluster. |
 | `db_name` | `string` | *Required* | Name of the initial database to create. |
+| `db_port` | `number` | `5432`| Name of the initial database to create. |
 | `username` | `string` | *Required* | Master database administrator username. |
 | `password` | `string` | *Required* | Master database administrator password (**Sensitive**). |
 | `vpc_id` | `string` | *Required* | Target VPC ID where the Security Group will be deployed. |
@@ -396,19 +397,18 @@ module "rds" {
 | `subnet_public_ids` | `list(string)` | *Required* | List of public subnet IDs used when public access is enabled. |
 | `use_aurora` | `bool` | `false` | Set `true` to provision an Aurora Cluster, or `false` for standalone RDS. |
 | `engine` | `string` | `"postgres"` | Database engine type for standalone RDS. |
-| `engine_version` | `string` | `"14.7"` | Engine version for standalone RDS. |
+| `engine_version` | `string` | `"15.13"` | Engine version for standalone RDS. |
 | `engine_cluster` | `string` | `"aurora-postgresql"` | Database engine type for Aurora cluster. |
-| `engine_version_cluster` | `string` | `"15.3"` | Engine version for Aurora cluster. |
+| `engine_version_cluster` | `string` | `"15.13"` | Engine version for Aurora cluster. |
 | `parameter_group_family_rds` | `string` | `"postgres15"` | DB parameter group family for standalone RDS. |
 | `parameter_group_family_aurora` | `string` | `"aurora-postgresql15"` | DB cluster parameter group family for Aurora. |
 | `instance_class` | `string` | `"db.t3.micro"` | Compute instance class for DB nodes. |
 | `allocated_storage` | `number` | `20` | Storage capacity allocated in GB (standalone RDS only). |
-| `aurora_instance_count` | `number` | `2` | Total number of instances for Aurora (1 primary + replicas). |
 | `aurora_replica_count` | `number` | `1` | Number of reader replica instances for Aurora cluster. |
 | `publicly_accessible` | `bool` | `false` | Controls whether database endpoints are publicly accessible. |
 | `multi_az` | `bool` | `false` | Enables Multi-AZ deployment for standalone RDS instance high availability. |
 | `parameters` | `map(string)` | `{"max_connections":"200", "log_statement":"all", "work_mem":"4096"}` | Key-value map of parameter group settings. |
-| `backup_retention_period` | `string` | `""` | Retention window in days for automated database backups. |
+| `backup_retention_period` | `number` | `1` | Retention window in days for automated database backups. |
 | `tags` | `map(string)` | `{}` | Key-value map of resource tags to assign to all components. |
 
 ### How to Switch Database Engine & Configurations

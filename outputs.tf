@@ -55,5 +55,15 @@ output "jenkins_namespace" {
 
 output "db_endpoint" {
   description = "Database connection host (endpoint)"
-  value       = var.use_aurora ? aws_rds_cluster.aurora[0].endpoint : aws_db_instance.standard[0].endpoint
+  value       = module.rds.db_endpoint
+}
+
+output "db_reader_endpoint" {
+  description = "Aurora reader endpoint (if Aurora is used)"
+  value       = module.rds.aurora_reader_endpoint
+}
+
+output "db_security_group_id" {
+  description = "ID of the RDS security group"
+  value       = module.rds.db_security_group_id
 }

@@ -21,16 +21,10 @@ variable "aurora_replica_count" {
   default     = 1
 }
 
-variable "aurora_instance_count" {
-  description = "Total number of instances for Aurora cluster (1 primary writer + N read replicas)"
-  type        = number
-  default     = 2
-}
-
 variable "engine_version" {
   description = "Database engine version for standalone RDS"
   type        = string
-  default     = "14.7"
+  default     = "15.13"
 }
 
 variable "instance_class" {
@@ -96,8 +90,8 @@ variable "use_aurora" {
 
 variable "backup_retention_period" {
   description = "Number of days for which automated database backups are retained"
-  type        = string
-  default     = ""
+  type        = number
+  default     = 1
 }
 
 variable "tags" {
@@ -115,7 +109,7 @@ variable "parameter_group_family_aurora" {
 variable "engine_version_cluster" {
   description = "Engine version specifically for the Aurora database cluster"
   type        = string
-  default     = "15.3"
+  default     = "15.13"
 }
 
 variable "parameter_group_family_rds" {
@@ -127,9 +121,15 @@ variable "parameter_group_family_rds" {
 variable "parameters" {
   description = "Key-value map of database parameter group configuration parameters"
   type        = map(string)
-  default     = {
+  default = {
     max_connections = "200"
     log_statement   = "all"
     work_mem        = "4096"
   }
+}
+
+variable "db_port" {
+  description = "Database connection port"
+  type        = number
+  default     = 5432
 }
