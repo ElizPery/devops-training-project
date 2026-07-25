@@ -1,6 +1,6 @@
-# Lesson 10: End-to-End GitOps CI/CD Pipeline with Jenkins, Argo CD and Terraform on AWS
+# Final Project: End-to-End GitOps CI/CD Pipeline with Jenkins, Argo CD and Terraform on AWS
 
-This project demonstrates how to provision a production-ready Kubernetes infrastructure on AWS using Terraform and deploy a containerized Django web application utilizing an automated GitOps CI/CD workflow. It seamlessly bridges Jenkins (acting as the CI build engine via dynamic Kubernetes agents and Kaniko) and Argo CD (acting as the CD GitOps controller implementing automated self-healing deployments).
+This project demonstrates how to provision a production-ready Kubernetes infrastructure on AWS using Terraform and deploy a containerized Django web application utilizing an automated GitOps CI/CD workflow. It seamlessly bridges Jenkins (acting as the CI build engine via dynamic Kubernetes agents and Kaniko) and Argo CD (acting as the CD GitOps controller implementing automated self-healing deployments), alongside an integrated observability and monitoring stack powered by Prometheus and Grafana.
 
 The infrastructure features a custom VPC network architecture, an Elastic Container Registry (ECR), an Elastic Kubernetes Service (EKS) cluster with OpenID Connect (OIDC), AWS EBS CSI Driver integration for stateful applications, and a declarative App-of-Apps deployment strategy.
 
@@ -37,7 +37,7 @@ lesson-db-module/
 │   │   ├── variables.tf
 │   │   └── outputs.tf
 │   │
-│   ├── rds/                 # ✅ Universal Database Module (RDS / Aurora)
+│   ├── rds/                 # Universal Database Module (RDS / Aurora)
 │   │   ├── rds.tf           # Standalone RDS instance resources
 │   │   ├── aurora.tf        # High-availability Aurora Cluster resources
 │   │   ├── shared.tf        # Common Security Groups, Subnet Groups, and Parameter Groups
@@ -50,9 +50,15 @@ lesson-db-module/
 │   │   ├── variables.tf
 │   │   └── outputs.tf
 │   │
+│   ├── monitoring/          # Kubernetes Monitoring Module (Helm-managed)
+│   │   ├── monitoring.tf    # Helm releases for Prometheus & Grafana
+│   │   ├── variables.tf     # Chart versions, credentials, and namespace options
+│   │   ├── providers.tf     # Explicit K8s and Helm provider requirements
+│   │   └── outputs.tf       # Namespace tracking and service commands
+│   │
 │   ├── jenkins/             # GitOps CI Engine Module (Helm-managed)
 │   │   ├── jenkins.tf       # Helm release, ServiceAccounts, and K8s RBAC
-│   │   ├── variables.tf     # Cluster input mappings[cite: 4]
+│   │   ├── variables.tf     # Cluster input mappings
 │   │   ├── providers.tf     # K8s & Helm cluster access definitions
 │   │   ├── values.yaml      # Configuration-as-Code (JCasC) & Seed Job configs
 │   │   └── outputs.tf       # Dynamic service connectivity tracking
@@ -105,6 +111,11 @@ graph TD
             DjangoApp["Django Workload (Gunicorn)"]
             PostgresDB[("PostgreSQL DB")]
         end
+
+        subgraph Monitoring_NS ["Namespace: monitoring"]
+            Prometheus["Prometheus Engine"]
+            Grafana["Grafana Dashboards"]
+        end
         
         subgraph Argo_NS ["Namespace: argocd"]
             ArgoCD["Argo CD Controller"]
@@ -124,6 +135,8 @@ graph TD
     ArgoCD -->|6. Syncs Manifests / Helm| GitRepo
     ArgoCD -->|7. Deploys / Updates| DjangoApp
     DjangoApp -->|8. Connects| PostgresDB
+    Prometheus -.->|9. Scrapes Metrics| DjangoApp
+    Grafana -.->|10. Visualizes Data| Prometheus
 ```
 
 ## Infrastructure Quick Start
@@ -247,7 +260,21 @@ kubectl port-forward -n argocd svc/argo-cd-argocd-server 8081:443
 
 Navigate to the printed https://AWS-ELB-URL address (or https://localhost:8081 if using port-forward) in your browser and log in as `admin`.
 
-3. Inspect Live Cluster State
+3. Verify Monitoring & Grafana Dashboards
+
+Verify that Prometheus and Grafana are operational in the `monitoring` namespace:
+
+```bash
+# Check running pods in the monitoring namespace
+kubectl get pods -n monitoring
+
+# Port-forward the Grafana web application
+kubectl port-forward -n monitoring svc/grafana 3000:80
+```
+
+Navigate to http://localhost:3000 in your browser (username: `admin`, password: value configured via grafana_admin_password (default: admin123)). 
+
+4. Inspect Live Cluster State
 
 Ensure all application and system pods are running optimally across the cluster:
 
@@ -261,6 +288,13 @@ kubectl get pods -n prod
 # Trace LoadBalancer entrypoint routing configurations
 kubectl get svc -n prod
 ```
+
+```bash
+kubectl get all -n jenkins
+kubectl get all -n argocd
+kubectl get all -n monitoring
+```
+
 
 ## Tearing Down Infrastructure:
 
@@ -316,10 +350,17 @@ This module manages container image storage.
 
 6. argo_cd
 
-- **App-of-Apps Pattern**:Instead of managing individual application charts through Terraform, a root Helm chart (argo_apps) bootstraps other deployment targets inside the cluster.
+- **App-of-Apps Pattern**: Instead of managing individual application charts through Terraform, a root Helm chart (argo_apps) bootstraps other deployment targets inside the cluster.
 - **Application CRD**: Monitors the charts/django-app/ pathway on the target repository. It automatically reconciles configuration drift (selfHeal = true) and auto-deletes orphaned cloud objects (prune = true).
 
-7. rds (Flexible Database Module)
+7. monitoring
+
+A declarative, Helm-driven Kubernetes monitoring module deployed into a dedicated `monitoring` namespace.
+
+- **Prometheus Engine**: IDeploys a Prometheus server via Helm to collect, aggregate, and store real-time operational metrics across node instances and application containers.
+- **Grafana Dashboard Engine**: Automated deployment of Grafana web UI populated with customizable visualization panels. Configured with declarative user authentication managed securely via Terraform variables (`grafana_admin_password`).
+
+8. rds (Flexible Database Module)
 
 A production-ready, highly reusable database module that conditionally abstracts the provisioning of either a standalone AWS RDS instance or a multi-node AWS Aurora Cluster based on a single Boolean flag.
 
