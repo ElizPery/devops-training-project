@@ -38,6 +38,7 @@ resource "aws_eks_cluster" "eks" {
 
   # Network Setup (VPC)
   vpc_config {
+    public_access_cidrs     = var.public_access_cidrs
     endpoint_private_access = true           # Includes private access to the API server
     endpoint_public_access  = true           # Includes public access to the API server
     subnet_ids              = var.subnet_ids # List of subnets where EKS will operate

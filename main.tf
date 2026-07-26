@@ -69,13 +69,14 @@ module "ecr" {
 }
 
 module "eks" {
-  source        = "./modules/eks"
-  cluster_name  = var.cluster_name
-  subnet_ids    = module.vpc.private_subnets
-  instance_type = "t3.small"
-  desired_size  = 3
-  max_size      = 4
-  min_size      = 2
+  source              = "./modules/eks"
+  cluster_name        = var.cluster_name
+  subnet_ids          = module.vpc.private_subnets
+  public_access_cidrs = var.eks_public_access_cidrs
+  instance_type       = "t3.small"
+  desired_size        = 3
+  max_size            = 4
+  min_size            = 2
 }
 
 module "jenkins" {
@@ -102,6 +103,7 @@ module "argo_cd" {
   source        = "./modules/argo_cd"
   namespace     = "argocd"
   chart_version = "5.46.4"
+  github_pat    = var.github_pat
 
   depends_on = [module.eks]
 

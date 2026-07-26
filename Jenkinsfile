@@ -46,7 +46,7 @@ pipeline {
     IMAGE_TAG    = "v1.0.${BUILD_NUMBER}"
     VALUES_PATH  = 'charts/django-app/values.yaml'
     APP_CONTEXT  = 'docker/django'
-    GIT_BRANCH   = 'lesson-8-9'
+    GIT_BRANCH   = 'final-project'
     GIT_REPO_URL = "${env.GIT_REPO_URL}"
   }
 
@@ -100,6 +100,7 @@ pipeline {
               git config user.email "jenkins@localhost"
               git config user.name "Jenkins CI"
 
+              yq -i ".image.repository = \"${ECR_REGISTRY}/${IMAGE_NAME}\"" "${VALUES_PATH}"
               yq -i ".image.tag = \\"${IMAGE_TAG}\\"" "${VALUES_PATH}"
 
               if git diff --quiet -- "${VALUES_PATH}"; then

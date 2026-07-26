@@ -38,3 +38,8 @@ variable "min_size" {
   default     = 1
 }
 
+variable "public_access_cidrs" {
+  description = "CIDR blocks allowed to reach the EKS public API endpoint"
+  type        = list(string)
+  default     = ["0.0.0.0/0"]
+}

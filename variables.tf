@@ -60,6 +60,11 @@ variable "db_password" {
 variable "grafana_admin_password" {
   description = "Admin password for Grafana web interface"
   type        = string
-  default     = "admin123"
   sensitive   = true
+}
+
+variable "eks_public_access_cidrs" {
+  description = "Trusted CIDRs for EKS public API"
+  type        = list(string)
+  default     = ["0.0.0.0/0"]
 }

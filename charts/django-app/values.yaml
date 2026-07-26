@@ -11,6 +11,15 @@ service:
 ingress:
   enabled: false
 
+resources:
+  requests:
+    cpu: 100m
+    memory: 192Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+
 config:
   DEBUG: "False"
   ALLOWED_HOSTS: ['localhost', '127.0.0.1', 'django', '*']

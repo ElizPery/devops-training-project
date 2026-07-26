@@ -10,5 +10,7 @@ type: Opaque
 stringData:
   type: git
   url: {{ .url | quote }}
+  username: {{ .username | quote }}
+  password: {{ .password | quote }}
 ---
 {{- end }}

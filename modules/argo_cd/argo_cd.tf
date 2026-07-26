@@ -25,7 +25,12 @@ resource "helm_release" "argo_apps" {
 
   set {
     name  = "app.targetRevision"
-    value = "lesson-8-9"
+    value = "final-project"
+  }
+
+  set {
+    name  = "repositories[0].password"
+    value = var.github_pat
   }
 
   depends_on = [helm_release.argo_cd]
